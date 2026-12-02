@@ -1,6 +1,23 @@
 .container {
   display: flex;
   flex-direction: column;
+  position: relative;
+}
+
+.dropdown {
+  position: absolute;
+  font-size: 2rem;
+  display: flex;
+  flex-direction: column;
+  z-index: 2;
+}
+
+.circle {
+  height: 2rem;
+  width: 2rem;
+  position: absolute;
+  border-radius: 50%;
+  border: 3px solid black;
 }
 
 .timer {

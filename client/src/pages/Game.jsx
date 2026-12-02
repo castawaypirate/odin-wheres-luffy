@@ -1,22 +1,84 @@
+import { useState, useLayoutEffect, useRef } from "react";
 import wanoMap from "../assets/wano-map.jpeg";
 import styles from "./Game.module.css";
 
 export default function Game() {
+  const [open, setOpen] = useState(false);
+  const [coordinates, setCoordinates] = useState(null);
+  const containerRef = useRef(null);
+
   const handleImgClick = (e) => {
-    const img = e.target.getBoundingClientRect();
-    console.log(e);
-    // console.log(img.top);
-    // console.log(img.left);
-    // console.log(img.right);
-    // console.log(img.bottom);
+    setOpen(true);
+    setCoordinates({
+      x:
+        e.pageX +
+        containerRef.current.scrollLeft -
+        containerRef.current.offsetLeft,
+      y:
+        e.pageY +
+        containerRef.current.scrollTop -
+        containerRef.current.offsetTop,
+    });
   };
 
   return (
-    <div className={styles.container}>
+    <div ref={containerRef} className={styles.container}>
       <div className={styles.timer}>timer</div>
       <div className={styles.imageContainer}>
+        {open && <Dropdown coordinates={{ coordinates }} />}
+        {open && <Circle coordinates={{ coordinates }} />}
         <img onClick={handleImgClick} src={wanoMap} alt="Wano map" />
       </div>
+    </div>
+  );
+}
+
+function Circle({ coordinates }) {
+  const circleRef = useRef(null);
+  const [size, setSize] = useState(null);
+
+  useLayoutEffect(() => {
+    const circle = circleRef.current.getBoundingClientRect();
+    setSize({ width: circle.width, height: circle.height });
+  }, []);
+
+  return (
+    <div
+      ref={circleRef}
+      style={{
+        left: `${coordinates.coordinates.x - size?.width / 2}px`,
+        top: `${coordinates.coordinates.y - size?.height / 2}px`,
+      }}
+      className={styles.circle}
+    ></div>
+  );
+}
+
+function Dropdown({ coordinates }) {
+  const dropdownRef = useRef(null);
+  const [size, setSize] = useState(null);
+
+  useLayoutEffect(() => {
+    const circle = dropdownRef.current.getBoundingClientRect();
+    setSize({ width: circle.width, height: circle.height });
+  }, []);
+
+  const array = ["Luffy", "Jimbe", "Aokiji"];
+
+  return (
+    <div
+      ref={dropdownRef}
+      style={{
+        left: `${coordinates.coordinates.x + size?.width / 3}px`,
+        top: `${coordinates.coordinates.y + size?.height / 5}px`,
+      }}
+      className={styles.dropdown}
+    >
+      {array.map((x, index) => (
+        <button key={index} value={x}>
+          {x}
+        </button>
+      ))}
     </div>
   );
 }
