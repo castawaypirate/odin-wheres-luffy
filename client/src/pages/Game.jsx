@@ -35,19 +35,22 @@ export default function Game() {
 
 function Circle({ coordinates }) {
   const circleRef = useRef(null);
-  const [size, setSize] = useState(null);
+  const [position, setPosition] = useState(null);
 
   useLayoutEffect(() => {
     const circle = circleRef.current.getBoundingClientRect();
-    setSize({ width: circle.width, height: circle.height });
-  }, []);
+    setPosition({
+      left: `${coordinates.coordinates.x - circle.width / 2}px`,
+      top: `${coordinates.coordinates.y - circle.height / 2}px`,
+    });
+  }, [coordinates]);
 
   return (
     <div
       ref={circleRef}
       style={{
-        left: `${coordinates.coordinates.x - size?.width / 2}px`,
-        top: `${coordinates.coordinates.y - size?.height / 2}px`,
+        left: position?.left,
+        top: position?.top,
       }}
       className={styles.circle}
     ></div>
