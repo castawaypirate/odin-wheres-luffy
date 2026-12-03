@@ -25,8 +25,8 @@ export default function Game() {
     <div ref={containerRef} className={styles.container}>
       <div className={styles.timer}>timer</div>
       <div className={styles.imageContainer}>
-        {open && <Dropdown coordinates={{ coordinates }} />}
-        {open && <Circle coordinates={{ coordinates }} />}
+        {open && <Dropdown coordinates={coordinates} />}
+        {open && <Circle coordinates={coordinates} />}
         <img onClick={handleImgClick} src={wanoMap} alt="Wano map" />
       </div>
     </div>
@@ -40,8 +40,8 @@ function Circle({ coordinates }) {
   useLayoutEffect(() => {
     const circle = circleRef.current.getBoundingClientRect();
     setPosition({
-      left: `${coordinates.coordinates.x - circle.width / 2}px`,
-      top: `${coordinates.coordinates.y - circle.height / 2}px`,
+      left: `${coordinates.x - circle.width / 2}px`,
+      top: `${coordinates.y - circle.height / 2}px`,
     });
   }, [coordinates]);
 
@@ -72,8 +72,8 @@ function Dropdown({ coordinates }) {
     <div
       ref={dropdownRef}
       style={{
-        left: `${coordinates.coordinates.x + size?.width / 3}px`,
-        top: `${coordinates.coordinates.y + size?.height / 5}px`,
+        left: `${coordinates.x + size?.width / 3}px`,
+        top: `${coordinates.y + size?.height / 5}px`,
       }}
       className={styles.dropdown}
     >
