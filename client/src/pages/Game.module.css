@@ -21,6 +21,15 @@
   pointer-events: none;
 }
 
+.marker {
+  height: 2rem;
+  width: 2rem;
+  position: absolute;
+  border-radius: 50%;
+  border: 3px solid limegreen;
+  pointer-events: none;
+}
+
 .timer {
 }
 

@@ -1,14 +1,20 @@
-import { useState, useLayoutEffect, useRef } from "react";
+import {
+  useState,
+  useLayoutEffect,
+  useRef,
+  useEffect,
+  useContext,
+} from "react";
+import { Navigate } from "react-router";
+import { PlayerContext } from "../contexts/PlayerContext.jsx";
+import useGame from "../hooks/useGame.jsx";
+
 import wanoMap from "../assets/wano-map.jpeg";
 import styles from "./Game.module.css";
 
-const targets = {
-  Luffy: { x: 0.52, y: 0.16 },
-  Jimbe: { x: 0.56, y: 0.36 },
-  Aokiji: { x: 0.79, y: 0.88 },
-};
-
 export default function Game() {
+  const [player] = useContext(PlayerContext);
+  const { getCharacters } = useGame();
   const [open, setOpen] = useState(false);
   const [coordinates, setCoordinates] = useState(null);
   const [normalizedCoordinates, setNormalizedCoordinates] = useState(null);
@@ -16,6 +22,41 @@ export default function Game() {
   const [circleSize, setCircleSize] = useState(null);
   const [clientSize, setClientSize] = useState(null);
   const [found, setFound] = useState([]);
+  const [markers, setMarkers] = useState([]);
+  const [targets, setTargets] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const signal = controller.signal;
+
+    async function fetchCharacters() {
+      setLoading(true);
+      const res = await getCharacters(signal);
+      if (res.aborted) return;
+      if (res.ok) {
+        setTargets(res.characters);
+      } else {
+        console.error("Failed to load characters");
+      }
+      setLoading(false);
+    }
+
+    function handleClick(event) {
+      if (event.target.tagName !== "IMG") {
+        setOpen(false);
+      }
+    }
+
+    document.addEventListener("click", handleClick);
+
+    fetchCharacters();
+
+    return () => {
+      controller.abort();
+      document.removeEventListener("click", handleClick);
+    };
+  }, [getCharacters]);
 
   const handleImgClick = (e) => {
     setOpen(true);
@@ -55,15 +96,16 @@ export default function Game() {
     };
 
     let bullseye = false;
-    for (let [key, value] of Object.entries(targets)) {
+    for (let character of targets) {
       if (
-        value.x >= circleTopLeft.x &&
-        value.x <= circleBottomRight.x &&
-        value.y >= circleTopLeft.y &&
-        value.y <= circleBottomRight.y
+        character.x >= circleTopLeft.x &&
+        character.x <= circleBottomRight.x &&
+        character.y >= circleTopLeft.y &&
+        character.y <= circleBottomRight.y
       ) {
-        if (key === choice && !found.includes(choice)) {
+        if (character.name === choice && !found.includes(choice)) {
           setFound((prev) => [...prev, choice]);
+          setMarkers((prev) => [...prev, { ...coordinates }]);
           bullseye = true;
         }
       }
@@ -74,18 +116,29 @@ export default function Game() {
     setOpen(false);
   };
 
+  if (!player) return <Navigate to="/" replace />;
+
+  if (loading) return <></>;
+
   return (
     <div ref={containerRef} className={styles.container}>
       <div className={styles.timer}>timer</div>
       <div className={styles.imageContainer}>
-        {open && (
+        {open && found.length < 3 && (
           <Dropdown
             onSelect={handleSelection}
             coordinates={coordinates}
+            targets={targets}
             found={found}
           />
         )}
-        {open && <Circle onSelect={setCircleSize} coordinates={coordinates} />}
+        {open && found.length < 3 && (
+          <Circle onSelect={setCircleSize} coordinates={coordinates} />
+        )}
+        {markers.length > 0 &&
+          markers.map((x, index) => (
+            <Marker key={`${x.x}-${x.y}-${index}`} coordinates={x}></Marker>
+          ))}
         <img onClick={handleImgClick} src={wanoMap} alt="Wano map" />
       </div>
     </div>
@@ -122,7 +175,7 @@ function Circle({ onSelect, coordinates }) {
   );
 }
 
-function Dropdown({ onSelect, coordinates, found }) {
+function Dropdown({ onSelect, coordinates, targets, found }) {
   const dropdownRef = useRef(null);
   const [size, setSize] = useState(null);
 
@@ -130,8 +183,6 @@ function Dropdown({ onSelect, coordinates, found }) {
     const circle = dropdownRef.current.getBoundingClientRect();
     setSize({ width: circle.width, height: circle.height });
   }, []);
-
-  const array = ["Luffy", "Jimbe", "Aokiji"];
 
   return (
     <div
@@ -142,16 +193,44 @@ function Dropdown({ onSelect, coordinates, found }) {
       }}
       className={styles.dropdown}
     >
-      {array.map((x) => (
+      {targets.map((character) => (
         <button
-          disabled={found.includes(x)}
-          onClick={() => onSelect(x)}
-          key={x}
-          value={x}
+          disabled={found.includes(character.name)}
+          onClick={() => onSelect(character.name)}
+          key={character.id}
+          value={character.name}
         >
-          {x}
+          {character.name}
         </button>
       ))}
     </div>
+  );
+}
+
+function Marker({ coordinates }) {
+  const markerRef = useRef(null);
+  const [position, setPosition] = useState(null);
+
+  useLayoutEffect(() => {
+    const circle = markerRef.current.getBoundingClientRect();
+
+    let circleLeft = `${coordinates.x - circle.width / 2}px`;
+    let circleTop = `${coordinates.y - circle.height / 2}px`;
+
+    setPosition({
+      left: circleLeft,
+      top: circleTop,
+    });
+  }, [coordinates]);
+
+  return (
+    <div
+      ref={markerRef}
+      style={{
+        left: position?.left,
+        top: position?.top,
+      }}
+      className={styles.marker}
+    ></div>
   );
 }
